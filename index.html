@@ -170,8 +170,8 @@ body::after {
   position: absolute;
   bottom: 30px;
   left: 20px;
-  width: 32px;
-  height: 48px;
+  width: 64px;
+  height: 96px;
   transition: left 0.1s step-end;
 }
 .px-goku {
@@ -186,9 +186,32 @@ body::after {
   position: absolute;
   bottom: 30px;
   right: 20px;
-  width: 40px;
-  height: 52px;
+  width: 80px;
+  height: 104px;
   animation: fc-float 2s step-end infinite;
+}
+
+.char-label {
+  position: absolute;
+  bottom: 138px;
+  font-size: 6px;
+  padding: 2px 4px;
+  background: #000;
+  border: 2px solid var(--fc-white);
+  color: var(--fc-white);
+  box-shadow: 2px 2px 0 #000;
+  z-index: 12;
+  letter-spacing: 1px;
+}
+#player-char-label {
+  left: 8px;
+  color: var(--fc-yellow);
+  border-color: var(--fc-yellow);
+}
+#enemy-char-label {
+  right: 8px;
+  color: var(--fc-red);
+  border-color: var(--fc-red);
 }
 
 /* Aura effect */
@@ -373,7 +396,7 @@ body::after {
 .stat-val { color: var(--fc-yellow); }
 
 /* Pixel art sprites using box-shadow */
-canvas { display: none; }
+canvas { display: block; }
 
 /* Goku CSS sprite */
 .goku-sprite {
@@ -477,14 +500,17 @@ canvas { display: none; }
     <div class="aura-ring" id="player-aura"></div>
     <div class="aura-ring" id="enemy-aura"></div>
 
+    <div class="char-label" id="player-char-label">悟空</div>
+    <div class="char-label" id="enemy-char-label"><span id="enemy-char-name">ラディッツ</span></div>
+
     <!-- Player -->
     <div id="player-sprite">
-      <canvas id="goku-canvas" width="32" height="48" style="image-rendering:pixelated;width:32px;height:48px;"></canvas>
+      <canvas id="goku-canvas" width="32" height="48" style="image-rendering:pixelated;width:64px;height:96px;"></canvas>
     </div>
 
     <!-- Enemy -->
     <div id="enemy-sprite">
-      <canvas id="enemy-canvas" width="40" height="52" style="image-rendering:pixelated;width:40px;height:52px;"></canvas>
+      <canvas id="enemy-canvas" width="40" height="52" style="image-rendering:pixelated;width:80px;height:104px;"></canvas>
     </div>
   </div>
 
@@ -529,7 +555,7 @@ canvas { display: none; }
       ⚡ 気をためる
       <span class="cmd-sub">KI +25</span>
     </button>
-    <button class="cmd-btn cmd-special" onclick="doAction('kamehameha')" id="btn-special" id="btn-kamehame">
+    <button class="cmd-btn cmd-special" onclick="doAction('kamehameha')" id="btn-special">
       🌊 かめはめ波
       <span class="cmd-sub">KI 50 / BIG DMG</span>
     </button>
@@ -609,6 +635,92 @@ let state = {
   busy: false,
   clearedStages: []
 };
+
+// ===================================================
+// SOUND (INTERNAL SE)
+// ===================================================
+const sound = {
+  ctx: null,
+  initialized: false,
+  seEnabled: true
+};
+
+function initSound() {
+  if (sound.initialized) return;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  sound.ctx = new AudioCtx();
+  const buffer = sound.ctx.createBuffer(1, 1, 22050);
+  const source = sound.ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(sound.ctx.destination);
+  source.start(0);
+  sound.initialized = true;
+}
+
+async function ensureSoundReady() {
+  if (!sound.initialized) initSound();
+  if (!sound.ctx) return false;
+  if (sound.ctx.state === 'suspended') {
+    try { await sound.ctx.resume(); } catch (_) {}
+  }
+  return sound.ctx.state === 'running';
+}
+
+function playTone({ freq = 440, duration = 0.1, type = 'square', volume = 0.08, endFreq = null }) {
+  if (!sound.ctx || !sound.seEnabled) return;
+  const now = sound.ctx.currentTime;
+  const osc = sound.ctx.createOscillator();
+  const gain = sound.ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (typeof endFreq === 'number') {
+    osc.frequency.exponentialRampToValueAtTime(Math.max(1, endFreq), now + duration);
+  }
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume), now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  osc.connect(gain);
+  gain.connect(sound.ctx.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.01);
+}
+
+function playPunchSe() {
+  playTone({ freq: 190, duration: 0.06, type: 'square', volume: 0.09, endFreq: 120 });
+  setTimeout(() => playTone({ freq: 110, duration: 0.08, type: 'triangle', volume: 0.06, endFreq: 70 }), 25);
+}
+
+function playChargeSe() {
+  playTone({ freq: 180, duration: 0.18, type: 'sawtooth', volume: 0.05, endFreq: 360 });
+  setTimeout(() => playTone({ freq: 260, duration: 0.18, type: 'triangle', volume: 0.04, endFreq: 520 }), 90);
+}
+
+function playBeamSe() {
+  playTone({ freq: 240, duration: 0.45, type: 'sawtooth', volume: 0.05, endFreq: 980 });
+  setTimeout(() => playTone({ freq: 760, duration: 0.35, type: 'square', volume: 0.03, endFreq: 420 }), 100);
+}
+
+function playEnemyAtkSe(isSpecial) {
+  if (isSpecial) {
+    playTone({ freq: 150, duration: 0.2, type: 'square', volume: 0.07, endFreq: 70 });
+    setTimeout(() => playTone({ freq: 100, duration: 0.2, type: 'triangle', volume: 0.06, endFreq: 50 }), 90);
+  } else {
+    playTone({ freq: 135, duration: 0.09, type: 'square', volume: 0.06, endFreq: 85 });
+  }
+}
+
+function playHitSe() {
+  playTone({ freq: 220, duration: 0.07, type: 'triangle', volume: 0.06, endFreq: 90 });
+}
+
+function playHealSe() {
+  playTone({ freq: 520, duration: 0.08, type: 'triangle', volume: 0.05, endFreq: 740 });
+  setTimeout(() => playTone({ freq: 740, duration: 0.12, type: 'triangle', volume: 0.05, endFreq: 980 }), 50);
+}
+
+document.addEventListener('pointerdown', () => { ensureSoundReady(); }, { once: true });
+document.addEventListener('keydown', () => { ensureSoundReady(); }, { once: true });
 
 // ===================================================
 // PIXEL ART RENDERERS
@@ -949,11 +1061,13 @@ async function doAction(action) {
   if (state.busy) return;
   if (state.player.hp <= 0 || state.enemy.hp <= 0) return;
 
+  await ensureSoundReady();
   setBusy(true);
 
   if (action === 'punch') {
     setMsg('悟空の拳が炸裂！');
     drawGoku(document.getElementById('goku-canvas'), 'attack');
+    playPunchSe();
     await firePunch();
     const dmg = Math.floor(20 + Math.random() * 16);
     state.enemy.hp -= dmg;
@@ -967,6 +1081,7 @@ async function doAction(action) {
 
   } else if (action === 'charge') {
     drawGoku(document.getElementById('goku-canvas'), 'charge');
+    playChargeSe();
     const gain = 25;
     state.player.ki = Math.min(state.player.maxKi, state.player.ki + gain);
     document.getElementById('player-aura').style.opacity = '1';
@@ -984,6 +1099,7 @@ async function doAction(action) {
     state.player.ki -= 50;
     drawGoku(document.getElementById('goku-canvas'), 'attack');
     setMsg('か…め…は…め…は―――！！！');
+    playBeamSe();
     await new Promise(r => setTimeout(r, 600));
     await fireKamehameha();
     const baseDmg = 55 + Math.floor(Math.random() * 30);
@@ -1005,6 +1121,7 @@ async function doAction(action) {
     state.player.senzuCount--;
     const heal = 50;
     state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
+    playHealSe();
     setMsg(`仙豆を食べた！ HP+${heal}回復！`);
     await new Promise(r => setTimeout(r, 600));
   }
@@ -1050,12 +1167,14 @@ async function enemyTurn() {
     const atkNames = ['攻撃', 'キック', 'パワーブロウ'];
     setMsg(`${eName}の${atkNames[Math.floor(Math.random()*atkNames.length)]}！`);
   }
+  playEnemyAtkSe(useSpecial);
 
   // Flash enemy to show it's attacking
   drawEnemy(document.getElementById('enemy-canvas'), e.sprite, false);
 
   await new Promise(r => setTimeout(r, 500));
   state.player.hp -= dmg;
+  playHitSe();
   showDamageNumber('player', dmg, '#ff0000');
   await flashPlayer();
   shakeField();
@@ -1197,6 +1316,15 @@ function startBattle(stage) {
 
   document.getElementById('stage-label').textContent = `STAGE ${stage.id}`;
   document.getElementById('enemy-name-disp').textContent = stage.enemy.name;
+  const displayNames = {
+    raditz: 'ラディッツ',
+    vegeta: 'ベジータ',
+    ginyu: 'ギニュー',
+    freeza: 'フリーザ',
+    cell: 'セル',
+    buu: '魔人ブウ'
+  };
+  document.getElementById('enemy-char-name').textContent = displayNames[stage.enemy.sprite] || stage.enemy.name;
 
   // Draw sprites
   drawGoku(document.getElementById('goku-canvas'), 'idle');
