@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>DRAGON QUEST Z - FC EDITION</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root {
+  --fc-bg: #000000;
+  --fc-panel: #1a1a2e;
+  --fc-surface: #0a0a1a;
+  --fc-border: #7878f8;
+  --fc-border2: #3838b8;
+  --fc-white: #fcfcfc;
+  --fc-yellow: #f8b800;
+  --fc-red: #e83800;
+  --fc-green: #00a800;
+  --fc-blue: #0058f8;
+  --fc-cyan: #00e8d8;
+  --fc-purple: #6844fc;
+  --fc-orange: #f87858;
+  --fc-gray: #888888;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--fc-bg);
+  font-family: 'Press Start 2P', monospace;
+  color: var(--fc-white);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  overflow-x: hidden;
+  touch-action: manipulation;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px);
+  pointer-events: none;
+  z-index: 9999;
+}
+@keyframes fc-blink { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+@keyframes fc-shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+@keyframes fc-flash { 0%,100%{opacity:1} 50%{opacity:0.2} }
+@keyframes fc-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+@keyframes ki-pulse { 0%,100%{box-shadow:0 0 8px #00e8d8} 50%{box-shadow:0 0 20px #00e8d8, 0 0 40px #0058f8} }
+@keyframes aura { 0%{opacity:0.6;transform:scaleY(1)} 100%{opacity:0;transform:scaleY(1.3)} }
+.blink { animation: fc-blink 1s step-end infinite; }
+
+#game-container {
+  width: 100%;
+  max-width: 480px;
+  padding: 8px;
+}
+
+/* === TITLE SCREEN === */
+#title-screen {
+  text-align: center;
+  padding: 20px 8px;
+}
+.title-logo {
+  font-size: clamp(10px, 4vw, 16px);
+  color: var(--fc-yellow);
+  text-shadow: 4px 4px 0 var(--fc-red), 8px 8px 0 #000;
+  letter-spacing: 2px;
+  line-height: 2;
+  margin-bottom: 8px;
+}
+.title-sub {
+  font-size: clamp(6px, 2.5vw, 9px);
+  color: var(--fc-orange);
+  letter-spacing: 3px;
+  margin-bottom: 24px;
+}
+.title-sprite {
+  width: 100%;
+  max-width: 200px;
+  height: 120px;
+  margin: 16px auto;
+  position: relative;
+}
+.press-start {
+  font-size: clamp(6px, 2.5vw, 9px);
+  color: var(--fc-white);
+  margin-top: 24px;
+  animation: fc-blink 0.8s step-end infinite;
+}
+.fc-btn {
+  font-family: 'Press Start 2P', monospace;
+  border: 3px solid var(--fc-white);
+  padding: 10px 16px;
+  font-size: clamp(7px, 2.5vw, 10px);
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  transition: none;
+  display: inline-block;
+  margin: 4px;
+}
+.fc-btn:active { transform: translate(2px,2px); }
+.fc-btn-gold { background: var(--fc-yellow); color: #000; box-shadow: 4px 4px 0 #000; }
+.fc-btn-red { background: var(--fc-red); color: var(--fc-white); box-shadow: 4px 4px 0 #000; }
+.fc-btn-blue { background: var(--fc-blue); color: var(--fc-white); box-shadow: 4px 4px 0 #000; }
+.fc-btn-green { background: var(--fc-green); color: var(--fc-white); box-shadow: 4px 4px 0 #000; }
+.fc-btn-cyan { background: var(--fc-cyan); color: #000; box-shadow: 4px 4px 0 #000; }
+.fc-btn-purple { background: var(--fc-purple); color: var(--fc-white); box-shadow: 4px 4px 0 #000; }
+.fc-btn-ghost { background: transparent; color: var(--fc-white); border-color: var(--fc-border); box-shadow: 4px 4px 0 #000; }
+
+/* === BATTLE SCREEN === */
+#battle-screen { display: none; width: 100%; }
+
+.stage-header {
+  background: var(--fc-panel);
+  border: 3px solid var(--fc-border);
+  border-bottom: none;
+  padding: 6px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 7px;
+  box-shadow: 4px 4px 0 #000;
+}
+.stage-name { color: var(--fc-yellow); }
+.stage-score { color: var(--fc-cyan); }
+
+.battle-field {
+  background: var(--fc-surface);
+  border: 3px solid var(--fc-border);
+  border-bottom: none;
+  height: 180px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Sky / bg */
+.sky-layer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #000020 0%, #000060 60%, #200000 100%);
+}
+.ground-line {
+  position: absolute;
+  bottom: 30px;
+  left: 0; right: 0;
+  height: 3px;
+  background: var(--fc-border2);
+}
+.ground-fill {
+  position: absolute;
+  bottom: 0;
+  left: 0; right: 0;
+  height: 30px;
+  background: #0a0828;
+  border-top: 2px solid var(--fc-border2);
+}
+
+/* Stars */
+.star {
+  position: absolute;
+  width: 2px; height: 2px;
+  background: var(--fc-white);
+}
+
+/* Player sprite (CSS pixel art - Goku) */
+#player-sprite {
+  position: absolute;
+  bottom: 30px;
+  left: 20px;
+  width: 32px;
+  height: 48px;
+  transition: left 0.1s step-end;
+}
+.px-goku {
+  image-rendering: pixelated;
+  width: 32px;
+  height: 48px;
+  position: relative;
+}
+
+/* Enemy sprite */
+#enemy-sprite {
+  position: absolute;
+  bottom: 30px;
+  right: 20px;
+  width: 40px;
+  height: 52px;
+  animation: fc-float 2s step-end infinite;
+}
+
+/* Aura effect */
+.aura-ring {
+  position: absolute;
+  bottom: 28px;
+  width: 48px;
+  height: 12px;
+  border-radius: 50%;
+  animation: aura 0.8s step-end infinite alternate;
+  pointer-events: none;
+}
+#player-aura { left: 16px; background: var(--fc-yellow); opacity: 0; }
+#enemy-aura { right: 12px; background: var(--fc-purple); opacity: 0.5; }
+
+/* Projectile */
+.projectile {
+  position: absolute;
+  border-radius: 0;
+  pointer-events: none;
+}
+
+/* Damage number */
+.dmg-number {
+  position: absolute;
+  font-size: 9px;
+  font-weight: bold;
+  pointer-events: none;
+  animation: dmg-rise 1s step-end forwards;
+}
+@keyframes dmg-rise {
+  0%{transform:translateY(0);opacity:1}
+  100%{transform:translateY(-40px);opacity:0}
+}
+
+/* Status panels */
+.status-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border: 3px solid var(--fc-border);
+  border-bottom: none;
+  box-shadow: 4px 4px 0 #000;
+}
+.status-panel {
+  background: var(--fc-panel);
+  padding: 8px;
+  border-right: 1px solid var(--fc-border2);
+}
+.status-panel:last-child { border-right: none; }
+.status-name {
+  font-size: 7px;
+  color: var(--fc-yellow);
+  margin-bottom: 6px;
+  letter-spacing: 1px;
+}
+.bar-label { font-size: 6px; color: var(--fc-gray); margin-bottom: 3px; }
+.bar-row { display: flex; gap: 2px; margin-bottom: 4px; }
+.bar-block { width: 10%; height: 10px; border: 1px solid #000; }
+
+/* Message box */
+.fc-message-box {
+  background: #000;
+  border: 3px solid var(--fc-white);
+  box-shadow: 4px 4px 0 #000;
+  padding: 10px 12px;
+  font-size: clamp(7px, 2.5vw, 9px);
+  color: var(--fc-white);
+  line-height: 2;
+  min-height: 56px;
+  position: relative;
+  border-top: none;
+}
+.msg-cursor {
+  position: absolute;
+  bottom: 8px; right: 10px;
+  font-size: 8px;
+  color: var(--fc-yellow);
+  animation: fc-blink 0.8s step-end infinite;
+}
+
+/* Command buttons */
+.command-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 8px;
+  background: var(--fc-panel);
+  border: 3px solid var(--fc-border);
+  border-top: none;
+  box-shadow: 4px 4px 0 #000;
+}
+.cmd-btn {
+  font-family: 'Press Start 2P', monospace;
+  border: 2px solid;
+  padding: 10px 4px;
+  font-size: clamp(6px, 2vw, 8px);
+  cursor: pointer;
+  text-align: center;
+  letter-spacing: 0;
+  line-height: 1.6;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  -webkit-tap-highlight-color: transparent;
+}
+.cmd-btn:active { transform: translate(2px,2px); }
+.cmd-punch { background: var(--fc-red); color: var(--fc-white); border-color: #ff6060; box-shadow: 3px 3px 0 #000; }
+.cmd-ki { background: var(--fc-blue); color: var(--fc-white); border-color: var(--fc-cyan); box-shadow: 3px 3px 0 #000; }
+.cmd-special { background: var(--fc-yellow); color: #000; border-color: var(--fc-orange); box-shadow: 3px 3px 0 #000; }
+.cmd-item { background: var(--fc-green); color: var(--fc-white); border-color: #00ff80; box-shadow: 3px 3px 0 #000; }
+.cmd-sub { font-size: 6px; opacity: 0.8; }
+
+/* Ki charge bar */
+.ki-charge-outer {
+  padding: 4px 8px;
+  background: var(--fc-surface);
+  border: 3px solid var(--fc-border);
+  border-top: none;
+  border-bottom: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ki-label { font-size: 6px; color: var(--fc-cyan); min-width: 40px; }
+.ki-bar-track {
+  flex: 1;
+  height: 10px;
+  background: #000;
+  border: 2px solid var(--fc-cyan);
+  position: relative;
+}
+.ki-bar-fill {
+  height: 100%;
+  background: var(--fc-cyan);
+  transition: width 0.1s step-end;
+}
+.ki-value { font-size: 6px; color: var(--fc-cyan); min-width: 30px; text-align: right; }
+
+/* === STAGE SELECT === */
+#stage-select { display: none; text-align: center; padding: 16px 8px; }
+.stage-list { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+.stage-item {
+  background: var(--fc-panel);
+  border: 3px solid var(--fc-border);
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #000;
+  font-size: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.stage-item:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 #000; }
+.stage-locked { opacity: 0.4; cursor: not-allowed; }
+.stage-num { color: var(--fc-yellow); font-size: 12px; min-width: 24px; }
+.stage-info { flex: 1; }
+.stage-title { color: var(--fc-white); margin-bottom: 4px; }
+.stage-enemy { color: var(--fc-red); font-size: 7px; }
+.stage-clear { color: var(--fc-green); font-size: 7px; }
+
+/* === RESULT SCREEN === */
+#result-screen { display: none; text-align: center; padding: 20px 8px; }
+.result-title { font-size: 20px; margin-bottom: 16px; text-shadow: 4px 4px 0 #000; }
+.result-win { color: var(--fc-yellow); }
+.result-lose { color: var(--fc-red); }
+.result-stats {
+  background: var(--fc-panel);
+  border: 3px solid var(--fc-border);
+  padding: 12px;
+  text-align: left;
+  font-size: 8px;
+  margin: 12px 0;
+  box-shadow: 4px 4px 0 #000;
+  line-height: 2.5;
+}
+.stat-row { display: flex; justify-content: space-between; border-bottom: 1px solid var(--fc-border2); }
+.stat-val { color: var(--fc-yellow); }
+
+/* Pixel art sprites using box-shadow */
+canvas { display: none; }
+
+/* Goku CSS sprite */
+.goku-sprite {
+  position: relative;
+  width: 32px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+
+/* Enemy CSS frames */
+.enemy-frame {
+  position: relative;
+  image-rendering: pixelated;
+}
+
+/* scroll text */
+.scroll-text {
+  font-size: 7px;
+  color: var(--fc-gray);
+  margin-top: 4px;
+  letter-spacing: 1px;
+}
+
+/* Item notification */
+.item-notif {
+  position: absolute;
+  top: 10px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--fc-yellow);
+  color: #000;
+  border: 2px solid #000;
+  padding: 4px 8px;
+  font-size: 7px;
+  white-space: nowrap;
+  z-index: 10;
+  animation: fc-flash 0.3s step-end 3;
+}
+
+/* Responsive fixes */
+@media (max-width: 360px) {
+  .cmd-btn { padding: 8px 2px; min-height: 44px; }
+  .battle-field { height: 150px; }
+}
+</style>
+</head>
+<body>
+<div id="game-container">
+
+<!-- TITLE SCREEN -->
+<div id="title-screen">
+  <div style="margin-bottom:8px;">
+    <div class="title-logo">★ DRAGON Z ★</div>
+    <div class="title-logo" style="font-size:clamp(7px,3vw,12px);margin-top:-8px;">FAMICOM EDITION</div>
+    <div class="title-sub">- FC BATTLE -</div>
+  </div>
+
+  <!-- Goku pixel art title -->
+  <canvas id="title-canvas" width="200" height="120" style="display:block;margin:0 auto;image-rendering:pixelated;border:3px solid var(--fc-border);box-shadow:4px 4px 0 #000;max-width:200px;"></canvas>
+
+  <div style="margin-top:16px;">
+    <button class="fc-btn fc-btn-gold" onclick="showStageSelect()" style="width:180px;padding:14px;">
+      ▶ START GAME
+    </button>
+  </div>
+  <div style="margin-top:8px;">
+    <div class="press-start">PRESS START</div>
+  </div>
+  <div style="margin-top:16px;font-size:6px;color:var(--fc-gray);line-height:2.5;">
+    © 2026 TITANS GAME STUDIO<br>
+    <span style="color:var(--fc-blue);">TAP BUTTONS OR USE KEYBOARD</span>
+  </div>
+</div>
+
+<!-- STAGE SELECT -->
+<div id="stage-select">
+  <div style="font-size:10px;color:var(--fc-yellow);margin-bottom:4px;letter-spacing:2px;">STAGE SELECT</div>
+  <div style="font-size:7px;color:var(--fc-gray);margin-bottom:12px;">CHOOSE YOUR BATTLE</div>
+  <div class="stage-list" id="stage-list"></div>
+  <button class="fc-btn fc-btn-ghost" onclick="showTitle()" style="margin-top:8px;font-size:7px;">← BACK</button>
+</div>
+
+<!-- BATTLE SCREEN -->
+<div id="battle-screen">
+  <div class="stage-header">
+    <span class="stage-name" id="stage-label">STAGE 1</span>
+    <span class="stage-score">SCORE: <span id="score-disp">0</span></span>
+  </div>
+
+  <div class="battle-field" id="battle-field">
+    <div class="sky-layer" id="sky-layer"></div>
+    <div id="stars-container"></div>
+    <div class="ground-line"></div>
+    <div class="ground-fill"></div>
+
+    <!-- Aura -->
+    <div class="aura-ring" id="player-aura"></div>
+    <div class="aura-ring" id="enemy-aura"></div>
+
+    <!-- Player -->
+    <div id="player-sprite">
+      <canvas id="goku-canvas" width="32" height="48" style="image-rendering:pixelated;width:32px;height:48px;"></canvas>
+    </div>
+
+    <!-- Enemy -->
+    <div id="enemy-sprite">
+      <canvas id="enemy-canvas" width="40" height="52" style="image-rendering:pixelated;width:40px;height:52px;"></canvas>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div class="status-row">
+    <div class="status-panel">
+      <div class="status-name">悟空 GOKU</div>
+      <div class="bar-label">HP</div>
+      <div class="bar-row" id="player-hp-bar"></div>
+      <div style="font-size:6px;color:var(--fc-red);"><span id="player-hp">100</span>/<span id="player-maxhp">100</span></div>
+    </div>
+    <div class="status-panel" style="text-align:right;">
+      <div class="status-name" id="enemy-name-disp" style="color:var(--fc-red);">RADITZ</div>
+      <div class="bar-label">HP</div>
+      <div class="bar-row" id="enemy-hp-bar" style="justify-content:flex-end;"></div>
+      <div style="font-size:6px;color:var(--fc-red);"><span id="enemy-hp">100</span>/<span id="enemy-maxhp">100</span></div>
+    </div>
+  </div>
+
+  <!-- Ki bar -->
+  <div class="ki-charge-outer">
+    <div class="ki-label">気力</div>
+    <div class="ki-bar-track">
+      <div class="ki-bar-fill" id="ki-bar-fill" style="width:0%"></div>
+    </div>
+    <div class="ki-value"><span id="ki-val">0</span>/100</div>
+  </div>
+
+  <!-- Message -->
+  <div class="fc-message-box" id="msg-box">
+    <span id="msg-text">戦闘開始！</span>
+    <div class="msg-cursor">▼</div>
+  </div>
+
+  <!-- Commands -->
+  <div class="command-grid">
+    <button class="cmd-btn cmd-punch" onclick="doAction('punch')" id="btn-punch">
+      👊 なぐる
+      <span class="cmd-sub">ATK 20-35</span>
+    </button>
+    <button class="cmd-btn cmd-ki" onclick="doAction('charge')" id="btn-charge">
+      ⚡ 気をためる
+      <span class="cmd-sub">KI +25</span>
+    </button>
+    <button class="cmd-btn cmd-special" onclick="doAction('kamehameha')" id="btn-special" id="btn-kamehame">
+      🌊 かめはめ波
+      <span class="cmd-sub">KI 50 / BIG DMG</span>
+    </button>
+    <button class="cmd-btn cmd-item" onclick="doAction('senzu')" id="btn-senzu">
+      🫘 せんずまめ
+      <span class="cmd-sub">HP+50 (×<span id="senzu-count">2</span>)</span>
+    </button>
+  </div>
+
+  <div style="text-align:center;padding:6px;background:var(--fc-surface);border:3px solid var(--fc-border);border-top:none;box-shadow:4px 4px 0 #000;">
+    <button class="fc-btn fc-btn-ghost" onclick="showStageSelect()" style="font-size:6px;padding:6px 12px;">← ステージへ</button>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result-screen">
+  <div class="result-title" id="result-title">VICTORY!</div>
+  <div class="result-stats" id="result-stats"></div>
+  <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;align-items:center;">
+    <button class="fc-btn fc-btn-gold" onclick="showStageSelect()" style="width:200px;">▶ ステージ選択</button>
+    <button class="fc-btn fc-btn-ghost" onclick="showTitle()" style="width:200px;">↩ タイトルへ</button>
+  </div>
+</div>
+
+</div><!-- /game-container -->
+
+<script>
+// ===================================================
+// GAME DATA
+// ===================================================
+const STAGES = [
+  {
+    id: 1, name: 'ラデッツ戦', planet: 'EARTH', cleared: false,
+    enemy: { name: 'RADITZ', hp: 120, maxHp: 120, atk: 18, def: 5, color: '#883800', hairColor: '#000', sprite: 'raditz' },
+    bgColors: ['#000020','#000060','#200000'],
+    msg: ['ラデッツが現れた！', 'カカロット！地球を征服しろ！']
+  },
+  {
+    id: 2, name: 'ベジータ戦', planet: 'EARTH', cleared: false,
+    enemy: { name: 'VEGETA', hp: 200, maxHp: 200, atk: 25, def: 10, color: '#3800a8', hairColor: '#000', sprite: 'vegeta' },
+    bgColors: ['#050020','#002050','#280020'],
+    msg: ['ベジータが降り立った！', '戦闘力53万！フリーザ様には及ばんが・・・']
+  },
+  {
+    id: 3, name: 'ギニュー戦', planet: 'NAMEK', cleared: false,
+    enemy: { name: 'GINYU', hp: 280, maxHp: 280, atk: 30, def: 12, color: '#6800c8', hairColor: '#d80000', sprite: 'ginyu' },
+    bgColors: ['#001800','#004000','#002800'],
+    msg: ['ギニュー隊長が現れた！', 'これがギニュー特戦隊のポーズだ！']
+  },
+  {
+    id: 4, name: 'フリーザ戦', planet: 'NAMEK', cleared: false,
+    enemy: { name: 'FREEZA', hp: 400, maxHp: 400, atk: 40, def: 18, color: '#d8d8d8', hairColor: '#d800a8', sprite: 'freeza' },
+    bgColors: ['#100000','#380000','#600000'],
+    msg: ['フリーザが最終形態に変身！', '私の戦闘力は53万です']
+  },
+  {
+    id: 5, name: 'セル戦', planet: 'EARTH', cleared: false,
+    enemy: { name: 'CELL', hp: 500, maxHp: 500, atk: 45, def: 22, color: '#004800', hairColor: '#000', sprite: 'cell' },
+    bgColors: ['#002000','#005000','#008000'],
+    msg: ['完全体セルが現れた！', 'これが完全体の力だ！']
+  },
+  {
+    id: 6, name: '魔人ブウ戦', planet: 'EARTH', cleared: false,
+    enemy: { name: 'BUU', hp: 666, maxHp: 666, atk: 55, def: 25, color: '#d80058', hairColor: '#d80058', sprite: 'buu' },
+    bgColors: ['#200020','#400040','#800080'],
+    msg: ['魔人ブウが解放された！', 'ぶう！ぶう！みんなあめにしてやる！']
+  }
+];
+
+let state = {
+  currentStage: null,
+  player: { hp: 150, maxHp: 150, ki: 0, maxKi: 100, senzuCount: 2 },
+  enemy: null,
+  score: 0,
+  totalScore: 0,
+  turn: 0,
+  busy: false,
+  clearedStages: []
+};
+
+// ===================================================
+// PIXEL ART RENDERERS
+// ===================================================
+function drawGoku(canvas, pose) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 32, 48);
+  const p = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+
+  // Hair (spiky black)
+  p(6,0,4,2,'#000'); p(12,0,4,2,'#000'); p(18,0,4,2,'#000');
+  p(4,2,6,4,'#000'); p(10,2,12,4,'#000'); p(22,2,6,4,'#000');
+  p(6,4,20,6,'#000');
+
+  // Face
+  p(6,10,20,10,'#f8b800');
+  // Eyes
+  p(9,12,4,3,'#000'); p(19,12,4,3,'#000');
+  p(10,12,2,2,'#fff'); p(20,12,2,2,'#fff');
+  // Mouth
+  if (pose === 'attack') { p(11,18,10,3,'#000'); p(12,19,8,2,'#d80000'); }
+  else { p(11,18,10,2,'#000'); }
+  // Nose
+  p(14,16,4,2,'#d88800');
+
+  // Gi (orange)
+  if (pose === 'charge') {
+    p(4,20,24,16,'#f87800'); // arms up
+    p(2,18,4,18,'#f87800'); p(26,18,4,18,'#f87800');
+  } else if (pose === 'attack') {
+    p(4,20,24,16,'#f87800');
+    p(24,18,8,8,'#f87800'); // punch arm forward
+    p(2,24,4,12,'#f87800');
+  } else {
+    p(4,20,24,16,'#f87800');
+    p(2,22,4,14,'#f87800'); p(26,22,4,14,'#f87800');
+  }
+  // Gi inner (blue)
+  p(10,20,12,4,'#0058f8');
+  // Belt
+  p(4,34,24,4,'#000');
+  // Boots
+  p(4,36,10,12,'#0038d8'); p(18,36,10,12,'#0038d8');
+  // Sole
+  p(4,46,10,2,'#000'); p(18,46,10,2,'#000');
+
+  // Ki aura (yellow) when charging
+  if (pose === 'charge') {
+    ctx.globalAlpha = 0.5;
+    p(0,10,6,30,'#f8b800'); p(26,10,6,30,'#f8b800');
+    p(4,6,24,6,'#f8d800');
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawEnemy(canvas, type, flash) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 40, 52);
+  if (flash) { ctx.globalAlpha = 0.3; }
+  const p = (x,y,w,h,c) => { ctx.fillStyle = c; ctx.fillRect(x,y,w,h); };
+
+  if (type === 'raditz') {
+    // Body
+    p(8,18,24,20,'#884400');
+    // Long black hair
+    p(4,2,32,20,'#000');
+    p(0,22,6,20,'#000'); p(34,22,6,20,'#000');
+    // Face
+    p(10,12,20,10,'#f8a070');
+    p(12,14,4,3,'#000'); p(24,14,4,3,'#000');
+    p(14,19,12,2,'#000');
+    // Arms
+    p(2,20,8,18,'#884400'); p(30,20,8,18,'#884400');
+    // Armor
+    p(8,18,24,6,'#c8b808'); p(8,32,24,4,'#c8b808');
+    // Tail
+    p(30,36,10,4,'#884400'); p(36,40,4,8,'#884400');
+    // Legs
+    p(8,38,10,14,'#884400'); p(22,38,10,14,'#884400');
+  } else if (type === 'vegeta') {
+    // Vegeta - short & stocky
+    p(10,16,20,22,'#3800a8');
+    // Upright hair
+    p(10,0,20,18,'#000');
+    p(6,0,6,14,'#000'); p(28,0,6,14,'#000');
+    // Face
+    p(10,10,20,10,'#f8a878');
+    p(12,11,5,3,'#000'); p(23,11,5,3,'#000');
+    p(14,18,12,2,'#000');
+    // Armor
+    p(8,16,24,8,'#f8f8f8'); p(8,28,24,6,'#f8f8f8');
+    // Arms
+    p(2,18,8,18,'#3800a8'); p(30,18,8,18,'#3800a8');
+    // Legs
+    p(10,38,10,14,'#3800a8'); p(22,38,10,14,'#3800a8');
+    // Gloves
+    p(2,34,8,4,'#f8f8f8'); p(30,34,8,4,'#f8f8f8');
+    // Boots
+    p(10,46,10,6,'#f8f8f8'); p(22,46,10,6,'#f8f8f8');
+  } else if (type === 'ginyu') {
+    // Ginyu - big & purple
+    p(8,18,24,20,'#6800c8');
+    p(6,8,28,14,'#6800c8');
+    // Head
+    p(8,4,24,18,'#d800a8');
+    p(10,4,8,6,'#6800c8'); p(22,4,8,6,'#6800c8');
+    // Face
+    p(10,8,20,10,'#f8a0d8');
+    p(12,9,5,3,'#000'); p(23,9,5,3,'#000');
+    // Armor
+    p(6,18,28,8,'#d8d800'); p(6,30,28,6,'#d8d800');
+    // Arms (pose)
+    p(0,14,8,20,'#6800c8'); p(32,14,8,20,'#6800c8');
+    // Legs
+    p(8,38,12,14,'#6800c8'); p(20,38,12,14,'#6800c8');
+  } else if (type === 'freeza') {
+    // Freeza final form - sleek white/purple
+    p(10,16,20,24,'#d8d8f8');
+    // Head (dome shaped)
+    p(8,2,24,18,'#d8d8f8');
+    p(6,6,28,8,'#d8d8f8');
+    // Purple markings
+    p(6,2,6,20,'#a800d8'); p(28,2,6,20,'#a800d8');
+    p(8,2,24,4,'#a800d8');
+    // Face
+    p(12,8,16,10,'#f8d8f8');
+    p(13,9,5,3,'#a800d8'); p(22,9,5,3,'#a800d8');
+    p(15,16,10,2,'#a800d8');
+    // Arms
+    p(2,18,10,20,'#d8d8f8'); p(28,18,10,20,'#d8d8f8');
+    // Tail
+    p(26,38,14,4,'#d8d8f8'); p(32,42,8,6,'#d8d8f8');
+    // Legs
+    p(10,40,9,12,'#d8d8f8'); p(21,40,9,12,'#d8d8f8');
+  } else if (type === 'cell') {
+    // Cell - green/black spotted
+    p(8,16,24,24,'#004800');
+    p(8,4,24,16,'#004800');
+    // Black spots
+    p(10,6,6,6,'#000'); p(24,6,6,6,'#000');
+    p(8,16,6,6,'#000'); p(26,16,6,6,'#000');
+    p(12,26,6,6,'#000'); p(22,26,6,6,'#000');
+    // Face
+    p(10,8,20,10,'#00d800');
+    p(12,9,5,3,'#000'); p(23,9,5,3,'#d80000');
+    p(14,17,12,2,'#000');
+    // Wings
+    p(0,10,8,30,'#00a800'); p(32,10,8,30,'#00a800');
+    // Tail
+    p(8,40,6,12,'#004800');
+    // Legs
+    p(10,40,10,12,'#004800'); p(20,40,10,12,'#004800');
+  } else if (type === 'buu') {
+    // Buu - fat pink
+    p(4,20,32,24,'#d80058');
+    // Fat body roundness
+    p(2,24,36,16,'#d80058');
+    // Head
+    p(6,4,28,20,'#d80058');
+    p(4,8,32,12,'#d80058');
+    // Antenna
+    p(14,0,4,6,'#d80058'); p(22,0,4,6,'#d80058');
+    // Face
+    p(8,10,24,12,'#f850a0');
+    p(10,11,6,4,'#000'); p(24,11,6,4,'#000');
+    p(14,20,12,4,'#000'); // big grin
+    p(15,21,10,2,'#f8f8f8');
+    // Fat cheeks
+    p(6,14,6,6,'#f87898'); p(28,14,6,6,'#f87898');
+    // Short arms
+    p(0,22,6,14,'#d80058'); p(34,22,6,14,'#d80058');
+    // Pants
+    p(6,40,28,4,'#f8d800');
+    p(6,44,12,8,'#f8b808'); p(22,44,12,8,'#f8b808');
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ===================================================
+// KAMEHAMEHA PROJECTILE
+// ===================================================
+function fireKamehameha() {
+  return new Promise(resolve => {
+    const field = document.getElementById('battle-field');
+    const beam = document.createElement('div');
+    beam.style.cssText = `
+      position:absolute; bottom:50px; left:50px;
+      width:10px; height:16px;
+      background:var(--fc-cyan);
+      box-shadow:0 0 8px var(--fc-cyan), 0 0 16px var(--fc-blue);
+      z-index:20;
+      pointer-events:none;
+    `;
+    field.appendChild(beam);
+    let x = 50;
+    let growing = true;
+    const grow = setInterval(() => {
+      if (growing) {
+        beam.style.width = (parseInt(beam.style.width) + 10) + 'px';
+        beam.style.height = (parseInt(beam.style.height) + 2) + 'px';
+        if (parseInt(beam.style.width) >= 60) growing = false;
+      }
+    }, 50);
+    const move = setInterval(() => {
+      x += 20;
+      beam.style.left = x + 'px';
+      if (x > 360) {
+        clearInterval(move);
+        clearInterval(grow);
+        field.removeChild(beam);
+        resolve();
+      }
+    }, 40);
+  });
+}
+
+function firePunch() {
+  return new Promise(resolve => {
+    const sprite = document.getElementById('player-sprite');
+    let origLeft = parseInt(sprite.style.left || '20');
+    let pos = origLeft;
+    const advance = setInterval(() => {
+      pos += 15;
+      sprite.style.left = pos + 'px';
+      if (pos >= origLeft + 80) {
+        clearInterval(advance);
+        setTimeout(() => {
+          const retreat = setInterval(() => {
+            pos -= 15;
+            sprite.style.left = pos + 'px';
+            if (pos <= origLeft) {
+              sprite.style.left = origLeft + 'px';
+              clearInterval(retreat);
+              resolve();
+            }
+          }, 40);
+        }, 100);
+      }
+    }, 40);
+  });
+}
+
+function showDamageNumber(target, value, color) {
+  const field = document.getElementById('battle-field');
+  const el = document.createElement('div');
+  el.className = 'dmg-number';
+  el.textContent = '-' + value;
+  el.style.color = color || '#e83800';
+  if (target === 'enemy') {
+    el.style.right = '40px'; el.style.top = '40px';
+  } else {
+    el.style.left = '40px'; el.style.top = '40px';
+  }
+  field.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1000);
+}
+
+function flashEnemy() {
+  return new Promise(resolve => {
+    let count = 0;
+    const t = setInterval(() => {
+      drawEnemy(document.getElementById('enemy-canvas'), state.currentStage.enemy.sprite, count % 2 === 0);
+      count++;
+      if (count >= 6) {
+        clearInterval(t);
+        drawEnemy(document.getElementById('enemy-canvas'), state.currentStage.enemy.sprite, false);
+        resolve();
+      }
+    }, 80);
+  });
+}
+
+function flashPlayer() {
+  const sprite = document.getElementById('player-sprite');
+  let count = 0;
+  return new Promise(resolve => {
+    const t = setInterval(() => {
+      sprite.style.opacity = count % 2 === 0 ? '0.2' : '1';
+      count++;
+      if (count >= 6) { clearInterval(t); sprite.style.opacity = '1'; resolve(); }
+    }, 80);
+  });
+}
+
+function shakeField() {
+  const f = document.getElementById('battle-field');
+  f.style.animation = 'fc-shake 0.3s step-end';
+  setTimeout(() => { f.style.animation = ''; }, 300);
+}
+
+// ===================================================
+// UI HELPERS
+// ===================================================
+function renderBar(elementId, current, max, fillColor, emptyColor) {
+  const el = document.getElementById(elementId);
+  if (!el) return;
+  const blocks = 10;
+  const filled = Math.max(0, Math.round((current / max) * blocks));
+  el.innerHTML = Array.from({length: blocks}, (_, i) =>
+    `<div class="bar-block" style="background:${i < filled ? fillColor : emptyColor}"></div>`
+  ).join('');
+}
+
+function updateUI() {
+  const p = state.player;
+  const e = state.enemy;
+  document.getElementById('player-hp').textContent = Math.max(0, p.hp);
+  document.getElementById('player-maxhp').textContent = p.maxHp;
+  document.getElementById('enemy-hp').textContent = Math.max(0, e.hp);
+  document.getElementById('enemy-maxhp').textContent = e.maxHp;
+  document.getElementById('score-disp').textContent = state.score;
+  document.getElementById('ki-val').textContent = p.ki;
+  document.getElementById('ki-bar-fill').style.width = (p.ki / p.maxKi * 100) + '%';
+  document.getElementById('senzu-count').textContent = p.senzuCount;
+  renderBar('player-hp-bar', p.hp, p.maxHp, '#e83800', '#3c1010');
+  renderBar('enemy-hp-bar', e.hp, e.maxHp, '#8800ff', '#200038');
+
+  // Ki aura visibility
+  document.getElementById('player-aura').style.opacity = p.ki >= 50 ? '0.7' : '0';
+}
+
+function setMsg(text) {
+  document.getElementById('msg-text').textContent = text;
+}
+
+function setBusy(v) {
+  state.busy = v;
+  ['btn-punch','btn-charge','btn-special','btn-senzu'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = v;
+  });
+}
+
+// ===================================================
+// COMBAT ACTIONS
+// ===================================================
+async function doAction(action) {
+  if (state.busy) return;
+  if (state.player.hp <= 0 || state.enemy.hp <= 0) return;
+
+  setBusy(true);
+
+  if (action === 'punch') {
+    setMsg('悟空の拳が炸裂！');
+    drawGoku(document.getElementById('goku-canvas'), 'attack');
+    await firePunch();
+    const dmg = Math.floor(20 + Math.random() * 16);
+    state.enemy.hp -= dmg;
+    state.score += dmg;
+    showDamageNumber('enemy', dmg, '#e83800');
+    await flashEnemy();
+    shakeField();
+    drawGoku(document.getElementById('goku-canvas'), 'idle');
+    state.player.ki = Math.min(state.player.maxKi, state.player.ki + 10);
+    setMsg(`${dmg}のダメージを与えた！ (気力+10)`);
+
+  } else if (action === 'charge') {
+    drawGoku(document.getElementById('goku-canvas'), 'charge');
+    const gain = 25;
+    state.player.ki = Math.min(state.player.maxKi, state.player.ki + gain);
+    document.getElementById('player-aura').style.opacity = '1';
+    setMsg(`気を高めた！ 気力+${gain}`);
+    await new Promise(r => setTimeout(r, 800));
+    document.getElementById('player-aura').style.opacity = state.player.ki >= 50 ? '0.7' : '0';
+    drawGoku(document.getElementById('goku-canvas'), 'idle');
+
+  } else if (action === 'kamehameha') {
+    if (state.player.ki < 50) {
+      setMsg('気力が足りない！（50必要）');
+      setBusy(false);
+      return;
+    }
+    state.player.ki -= 50;
+    drawGoku(document.getElementById('goku-canvas'), 'attack');
+    setMsg('か…め…は…め…は―――！！！');
+    await new Promise(r => setTimeout(r, 600));
+    await fireKamehameha();
+    const baseDmg = 55 + Math.floor(Math.random() * 30);
+    const dmg = baseDmg;
+    state.enemy.hp -= dmg;
+    state.score += dmg * 2;
+    showDamageNumber('enemy', dmg, '#00e8d8');
+    await flashEnemy();
+    shakeField();
+    drawGoku(document.getElementById('goku-canvas'), 'idle');
+    setMsg(`かめはめ波が命中！ ${dmg}の大ダメージ！`);
+
+  } else if (action === 'senzu') {
+    if (state.player.senzuCount <= 0) {
+      setMsg('仙豆がない！');
+      setBusy(false);
+      return;
+    }
+    state.player.senzuCount--;
+    const heal = 50;
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
+    setMsg(`仙豆を食べた！ HP+${heal}回復！`);
+    await new Promise(r => setTimeout(r, 600));
+  }
+
+  updateUI();
+
+  if (state.enemy.hp <= 0) {
+    await new Promise(r => setTimeout(r, 400));
+    showResult(true);
+    setBusy(false);
+    return;
+  }
+
+  // Enemy turn
+  await new Promise(r => setTimeout(r, 600));
+  await enemyTurn();
+  setBusy(false);
+}
+
+async function enemyTurn() {
+  const e = state.currentStage.enemy;
+  const eName = e.name;
+  state.turn++;
+
+  // Enemy AI: sometimes use special
+  let dmg;
+  const useSpecial = state.turn % 4 === 0 || state.enemy.hp < state.enemy.maxHp * 0.3;
+
+  if (useSpecial) {
+    const specialNames = {
+      raditz: 'ダブルサンデー',
+      vegeta: 'ギャリック砲',
+      ginyu: 'ミルクチェンジ',
+      freeza: 'デスビーム',
+      cell: 'かめはめ波',
+      buu: 'まんまるだん'
+    };
+    const sName = specialNames[e.sprite] || '必殺技';
+    dmg = Math.floor(e.atk * 1.8 + Math.random() * 15);
+    setMsg(`${eName}の${sName}！`);
+  } else {
+    dmg = Math.floor(e.atk + Math.random() * 10);
+    const atkNames = ['攻撃', 'キック', 'パワーブロウ'];
+    setMsg(`${eName}の${atkNames[Math.floor(Math.random()*atkNames.length)]}！`);
+  }
+
+  // Flash enemy to show it's attacking
+  drawEnemy(document.getElementById('enemy-canvas'), e.sprite, false);
+
+  await new Promise(r => setTimeout(r, 500));
+  state.player.hp -= dmg;
+  showDamageNumber('player', dmg, '#ff0000');
+  await flashPlayer();
+  shakeField();
+  setMsg(`${dmg}のダメージを受けた！`);
+  updateUI();
+
+  if (state.player.hp <= 0) {
+    await new Promise(r => setTimeout(r, 400));
+    showResult(false);
+  }
+}
+
+// ===================================================
+// SCREENS
+// ===================================================
+function showTitle() {
+  hide('battle-screen'); hide('stage-select'); hide('result-screen');
+  show('title-screen');
+  drawTitleArt();
+}
+
+function drawTitleArt() {
+  const canvas = document.getElementById('title-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#000020';
+  ctx.fillRect(0, 0, 200, 120);
+
+  // Stars
+  for (let i = 0; i < 20; i++) {
+    ctx.fillStyle = '#fcfcfc';
+    ctx.fillRect(Math.random()*200, Math.random()*80, 2, 2);
+  }
+
+  // Ground
+  ctx.fillStyle = '#0a0828';
+  ctx.fillRect(0, 90, 200, 30);
+  ctx.fillStyle = '#3838b8';
+  ctx.fillRect(0, 88, 200, 3);
+
+  // Dragon balls (7)
+  const ballColors = ['#f8b800','#f87800','#d80000','#c800c8','#0058f8','#00a800','#00e8d8'];
+  for (let i = 0; i < 7; i++) {
+    const x = 20 + i * 24;
+    ctx.fillStyle = ballColors[i];
+    ctx.fillRect(x, 20, 16, 16);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x+1, 21, 14, 14);
+    ctx.fillStyle = ballColors[i];
+    ctx.fillRect(x+2, 22, 12, 12);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x+4, 23, 4, 4);
+    // Stars inside (red dots)
+    ctx.fillStyle = '#e83800';
+    ctx.fillRect(x+7, 26, 2, 2);
+  }
+
+  // Mini Goku silhouette
+  ctx.fillStyle = '#f87800';
+  ctx.fillRect(85, 60, 14, 28);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(83, 48, 18, 14); // hair
+  ctx.fillStyle = '#f8a800';
+  ctx.fillRect(85, 52, 14, 10); // face
+  ctx.fillStyle = '#0058f8';
+  ctx.fillRect(85, 60, 14, 4); // gi inner
+  ctx.fillStyle = '#000';
+  ctx.fillRect(83, 64, 18, 4); // belt
+  ctx.fillStyle = '#0038d8';
+  ctx.fillRect(85, 80, 6, 8); // left boot
+  ctx.fillStyle = '#0038d8';
+  ctx.fillRect(93, 80, 6, 8); // right boot
+
+  // Mini Freeza
+  ctx.fillStyle = '#d8d8f8';
+  ctx.fillRect(116, 62, 14, 26);
+  ctx.fillStyle = '#a800d8';
+  ctx.fillRect(114, 50, 6, 20);
+  ctx.fillRect(124, 50, 6, 20);
+  ctx.fillStyle = '#d8d8f8';
+  ctx.fillRect(116, 50, 14, 14);
+  ctx.fillStyle = '#f8d8f8';
+  ctx.fillRect(118, 54, 10, 8);
+  ctx.fillStyle = '#a800d8';
+  ctx.fillRect(119, 55, 3, 2);
+  ctx.fillRect(126, 55, 3, 2);
+
+  // VS text
+  ctx.fillStyle = '#f8b800';
+  ctx.fillRect(103, 70, 6, 2);
+  ctx.fillRect(103, 74, 6, 2);
+  ctx.fillRect(103, 72, 2, 4);
+  ctx.fillRect(107, 72, 2, 4);
+  // S
+  ctx.fillStyle = '#e83800';
+  ctx.fillRect(111, 70, 6, 2);
+  ctx.fillRect(111, 72, 6, 2);
+  ctx.fillRect(111, 74, 6, 2);
+  ctx.fillRect(111, 70, 2, 3);
+  ctx.fillRect(115, 73, 2, 3);
+}
+
+function showStageSelect() {
+  hide('battle-screen'); hide('title-screen'); hide('result-screen');
+  show('stage-select');
+
+  const list = document.getElementById('stage-list');
+  list.innerHTML = '';
+  STAGES.forEach((s, i) => {
+    const unlocked = i === 0 || STAGES[i-1].cleared;
+    const div = document.createElement('div');
+    div.className = 'stage-item' + (unlocked ? '' : ' stage-locked');
+    div.innerHTML = `
+      <div class="stage-num">${s.id}</div>
+      <div class="stage-info">
+        <div class="stage-title">${s.name}</div>
+        <div class="stage-enemy">VS ${s.enemy.name}</div>
+      </div>
+      <div>${s.cleared ? '<span class="stage-clear">★CLEAR</span>' : (unlocked ? '<span style="color:var(--fc-yellow);font-size:7px;">READY</span>' : '<span style="color:var(--fc-gray);font-size:7px;">LOCKED</span>')}</div>
+    `;
+    if (unlocked) {
+      div.onclick = () => startBattle(s);
+    }
+    list.appendChild(div);
+  });
+}
+
+function startBattle(stage) {
+  state.currentStage = stage;
+  state.enemy = { ...stage.enemy };
+  state.player.hp = state.player.maxHp;
+  state.player.ki = 0;
+  state.player.senzuCount = 2;
+  state.score = 0;
+  state.turn = 0;
+
+  hide('stage-select'); hide('title-screen'); hide('result-screen');
+  show('battle-screen');
+
+  document.getElementById('stage-label').textContent = `STAGE ${stage.id}`;
+  document.getElementById('enemy-name-disp').textContent = stage.enemy.name;
+
+  // Draw sprites
+  drawGoku(document.getElementById('goku-canvas'), 'idle');
+  drawEnemy(document.getElementById('enemy-canvas'), stage.enemy.sprite, false);
+
+  // Background
+  const sky = document.getElementById('sky-layer');
+  const [c1,c2,c3] = stage.bgColors;
+  sky.style.background = `linear-gradient(180deg, ${c1} 0%, ${c2} 60%, ${c3} 100%)`;
+
+  // Stars
+  const sc = document.getElementById('stars-container');
+  sc.innerHTML = '';
+  for (let i = 0; i < 15; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    s.style.left = Math.random()*90 + '%';
+    s.style.top = Math.random()*60 + '%';
+    sc.appendChild(s);
+  }
+
+  // Intro message
+  setMsg(stage.msg[0]);
+  setTimeout(() => setMsg(stage.msg[1] || '戦え！'), 1200);
+
+  updateUI();
+}
+
+function showResult(won) {
+  hide('battle-screen');
+  show('result-screen');
+
+  const title = document.getElementById('result-title');
+  const stats = document.getElementById('result-stats');
+
+  if (won) {
+    title.textContent = '★ VICTORY! ★';
+    title.className = 'result-title result-win';
+    state.currentStage.cleared = true;
+    state.totalScore += state.score;
+    stats.innerHTML = `
+      <div class="stat-row"><span>ENEMY</span><span class="stat-val">${state.currentStage.enemy.name}</span></div>
+      <div class="stat-row"><span>SCORE</span><span class="stat-val">${state.score}</span></div>
+      <div class="stat-row"><span>TOTAL SCORE</span><span class="stat-val">${state.totalScore}</span></div>
+      <div class="stat-row"><span>REMAINING HP</span><span class="stat-val">${Math.max(0,state.player.hp)}</span></div>
+      <div class="stat-row"><span>TURNS</span><span class="stat-val">${state.turn}</span></div>
+    `;
+
+    // Check next stage
+    const idx = STAGES.findIndex(s => s.id === state.currentStage.id);
+    if (idx < STAGES.length - 1) {
+      setTimeout(() => setMsg && null, 0);
+    } else {
+      // All cleared!
+      title.textContent = '★ ALL CLEAR! ★';
+      stats.innerHTML += `<div style="color:var(--fc-yellow);font-size:8px;text-align:center;margin-top:8px;">DRAGON BALLS COLLECTED!</div>`;
+    }
+  } else {
+    title.textContent = 'GAME OVER';
+    title.className = 'result-title result-lose';
+    stats.innerHTML = `
+      <div class="stat-row"><span>FALLEN TO</span><span class="stat-val">${state.currentStage.enemy.name}</span></div>
+      <div class="stat-row"><span>SCORE</span><span class="stat-val">${state.score}</span></div>
+      <div class="stat-row"><span>TURNS</span><span class="stat-val">${state.turn}</span></div>
+      <div style="color:var(--fc-gray);font-size:7px;text-align:center;margin-top:8px;">RETRY FROM STAGE SELECT</div>
+    `;
+  }
+}
+
+function show(id) { document.getElementById(id).style.display = 'block'; }
+function hide(id) { document.getElementById(id).style.display = 'none'; }
+
+// ===================================================
+// KEYBOARD SUPPORT (PC)
+// ===================================================
+document.addEventListener('keydown', e => {
+  if (state.busy) return;
+  switch(e.key) {
+    case 'z': case 'Z': doAction('punch'); break;
+    case 'x': case 'X': doAction('charge'); break;
+    case 'c': case 'C': doAction('kamehameha'); break;
+    case 'v': case 'V': doAction('senzu'); break;
+    case 'Enter': case ' ':
+      if (document.getElementById('title-screen').style.display !== 'none') showStageSelect();
+      break;
+  }
+});
+
+// ===================================================
+// INIT
+// ===================================================
+window.addEventListener('load', () => {
+  showTitle();
+});
+</script>
+</body>
+</html>
